@@ -1,0 +1,186 @@
+-- Criar o banco
+CREATE DATABASE PetShopPP;
+USE PetShopPP;
+
+-- Tabela de Clientes
+CREATE TABLE Clientes (
+    id_cliente INT AUTO_INCREMENT PRIMARY KEY,
+    nome VARCHAR(100) NOT NULL,
+    telefone VARCHAR(20),
+    email VARCHAR(100),
+    endereco VARCHAR(200),
+    data_cadastro DATE NOT NULL
+);
+
+-- Tabela de Pets
+CREATE TABLE Pets (
+    id_pet INT AUTO_INCREMENT PRIMARY KEY,
+    id_cliente INT,
+    nome VARCHAR(50),
+    especie ENUM('Cachorro', 'Gato', 'Outros') NOT NULL,
+    raca VARCHAR(50),
+    idade INT,
+    porte ENUM('Pequeno', 'Médio', 'Grande'),
+    FOREIGN KEY (id_cliente) REFERENCES Clientes(id_cliente)
+);
+
+-- Tabela de Produtos (ração, brinquedos, etc)
+CREATE TABLE Produtos (
+    id_produto INT AUTO_INCREMENT PRIMARY KEY,
+    nome VARCHAR(100) NOT NULL,
+    preco DECIMAL(6,2) NOT NULL,
+    categoria ENUM('ração', 'brinquedo', 'higiene', 'outros') NOT NULL,
+    estoque INT NOT NULL
+);
+
+-- Tabela de Serviços (banho, tosa, consulta)
+CREATE TABLE Servicos (
+    id_servico INT AUTO_INCREMENT PRIMARY KEY,
+    nome VARCHAR(100) NOT NULL,
+    preco DECIMAL(6,2) NOT NULL,
+    duracao_minutos INT,
+    descricao TEXT
+);
+
+-- Tabela de Agendamentos de Serviços
+CREATE TABLE Agendamentos (
+    id_agendamento INT AUTO_INCREMENT PRIMARY KEY,
+    id_pet INT,
+    id_servico INT,
+    data_agendada DATETIME,
+    status ENUM('agendado', 'concluído', 'cancelado') DEFAULT 'agendado',
+    FOREIGN KEY (id_pet) REFERENCES Pets(id_pet),
+    FOREIGN KEY (id_servico) REFERENCES Servicos(id_servico)
+);
+
+-- Tabela de Compras
+CREATE TABLE Compras (
+    id_compra INT AUTO_INCREMENT PRIMARY KEY,
+    id_cliente INT,
+    data_compra DATETIME DEFAULT CURRENT_TIMESTAMP,
+    total DECIMAL(8,2),
+    FOREIGN KEY (id_cliente) REFERENCES Clientes(id_cliente)
+);
+
+-- Tabela de Itens da Compra
+CREATE TABLE ItensCompra (
+    id_item INT AUTO_INCREMENT PRIMARY KEY,
+    id_compra INT,
+    id_produto INT,
+    quantidade INT,
+    preco_unitario DECIMAL(6,2),
+    FOREIGN KEY (id_compra) REFERENCES Compras(id_compra),
+    FOREIGN KEY (id_produto) REFERENCES Produtos(id_produto)
+);
+
+-- Clientes
+INSERT INTO Clientes (nome, telefone, email, endereco, data_cadastro)
+VALUES 
+('Camila Torres', '11988887777', 'camila@email.com', 'Rua Felicidade, 100', '2025-08-01'),
+('Eduardo Mello', '11977776666', 'edu@email.com', 'Av. das Flores, 222', '2025-08-02');
+
+-- Pets
+INSERT INTO Pets (id_cliente, nome, especie, raca, idade, porte)
+VALUES
+(1, 'Thor', 'Cachorro', 'Golden Retriever', 3, 'Grande'),
+(2, 'Mia', 'Gato', 'Siamês', 2, 'Pequeno');
+
+-- Produtos
+INSERT INTO Produtos (nome, preco, categoria, estoque)
+VALUES
+('Ração Premium 10kg', 120.00, 'ração', 50),
+('Bola de Borracha', 15.90, 'brinquedo', 100),
+('Shampoo para Pelos', 23.50, 'higiene', 30);
+
+-- Serviços
+INSERT INTO Servicos (nome, preco, duracao_minutos, descricao)
+VALUES
+('Banho Simples', 45.00, 30, 'Banho com água morna e shampoo neutro'),
+('Tosa Higiênica', 60.00, 45, 'Tosa nas regiões íntimas e patas'),
+('Consulta Veterinária', 100.00, 60, 'Consulta com clínica geral');
+
+-- Agendamento
+INSERT INTO Agendamentos (id_pet, id_servico, data_agendada)
+VALUES
+(1, 1, '2025-08-10 10:00:00'),
+(2, 3, '2025-08-10 11:00:00');
+
+-- Compra
+INSERT INTO Compras (id_cliente, total)
+VALUES (1, 135.90);
+
+-- Itens da Compra
+INSERT INTO ItensCompra (id_compra, id_produto, quantidade, preco_unitario)
+VALUES
+(1, 1, 1, 120.00), -- Ração
+(1, 2, 1, 15.90); -- Bola
+
+-- 1. Listar todos os pets com o nome de seus donos
+SELECT Pets.nome AS nome_pet, Pets.especie, Pets.raca, Clientes.nome AS nome_dono
+FROM Pets
+JOIN Clientes ON Pets.id_cliente = Clientes.id_cliente;
+
+-- 2. Mostrar todas as compras feitas por Camila Torres
+SELECT Compras.id_compra, Compras.data_compra, Compras.total
+FROM Compras
+JOIN Clientes ON Compras.id_cliente = Clientes.id_cliente
+WHERE Clientes.nome = 'Camila Torres';
+
+-- 3. Listar todos os serviços agendados com nome do pet, serviço, data e status
+SELECT Pets.nome AS nome_pet, Servicos.nome AS servico, Agendamentos.data_agendada, Agendamentos.status
+FROM Agendamentos
+JOIN Pets ON Agendamentos.id_pet = Pets.id_pet
+JOIN Servicos ON Agendamentos.id_servico = Servicos.id_servico;
+
+-- 4. Mostrar produtos com estoque abaixo de 30 unidades
+SELECT nome, categoria, estoque
+FROM Produtos
+WHERE estoque < 30;
+
+-- 5. Calcular o total gasto por Camila Torres
+SELECT Clientes.nome, SUM(Compras.total) AS total_gasto
+FROM Compras
+JOIN Clientes ON Compras.id_cliente = Clientes.id_cliente
+WHERE Clientes.nome = 'Camila Torres'
+GROUP BY Clientes.nome;
+
+-- 6. Mostrar todos os pets de porte grande
+SELECT nome, especie, raca
+FROM Pets
+WHERE porte = 'Grande';
+
+-- 7. Detalhar os produtos comprados na compra 1
+SELECT Produtos.nome, ItensCompra.quantidade, ItensCompra.preco_unitario
+FROM ItensCompra
+JOIN Produtos ON ItensCompra.id_produto = Produtos.id_produto
+WHERE ItensCompra.id_compra = 1;
+
+-- 8. Mostrar agendamentos futuros (a partir de agora)
+SELECT Pets.nome AS pet, Servicos.nome AS servico, Agendamentos.data_agendada
+FROM Agendamentos
+JOIN Pets ON Agendamentos.id_pet = Pets.id_pet
+JOIN Servicos ON Agendamentos.id_servico = Servicos.id_servico
+WHERE Agendamentos.data_agendada > NOW();
+
+-- 9. Mostrar quantos pets cada cliente tem
+SELECT Clientes.nome, COUNT(Pets.id_pet) AS quantidade_pets
+FROM Clientes
+LEFT JOIN Pets ON Clientes.id_cliente = Pets.id_cliente
+GROUP BY Clientes.nome;
+
+-- 10. Mostrar serviços do mais caro pro mais barato
+SELECT nome, preco
+FROM Servicos
+ORDER BY preco DESC;
+
+-- 11. (Extra) Mostrar clientes que já gastaram mais de 100 reais
+SELECT Clientes.nome, SUM(Compras.total) AS total_gasto
+FROM Compras
+JOIN Clientes ON Compras.id_cliente = Clientes.id_cliente
+GROUP BY Clientes.nome
+HAVING total_gasto > 100;
+
+-- 12. (Extra) Subconsulta para mostrar pets que têm agendamento marcado
+SELECT nome
+FROM Pets
+WHERE id_pet IN (SELECT id_pet FROM Agendamentos);
